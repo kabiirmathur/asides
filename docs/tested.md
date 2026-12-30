@@ -1,10 +1,12 @@
 # The 85 tools
 
-Run on 30 December 2026 on a Mac, each in an empty project, offline and logged out. 23 of the 85 printed something different when an agent's settings were present (Codex, Gemini CLI and Claude Code).
+Run on 30 December 2026 on a Mac, each in an empty project, offline and logged out. 23 of the 85 printed something different when an agent's settings were present (Codex, Gemini CLI and Claude Code): the 22 marked "yes" below, plus the one I'm holding back.
+
+Most are command-line tools. A few, like Stripe for Python, are code libraries. I ran all 85 with an earlier script, then checked 18 of the 22 again with asides. The other four (save-to-spotify, Sentry for Python, Stripe for Node and Stripe for Python) were only run with the script.
 
 **This is not a random sample.** Most were picked because their code mentions AI agents, so it says nothing about how common this is.
 
-**"No" doesn't mean a tool never does it.** Many only speak up after a login, online, or on a command I didn't try. "Yes" doesn't mean it's selling something: about half of these are just helping. The [catalogue](../catalogue) has the wording for the ones I've written up.
+**"No" doesn't mean a tool never does it.** Many only speak up after a login, online, or on a command I didn't try. "Yes" doesn't mean it's selling something. Some of these are just helping. The [catalogue](../catalogue) has the wording for the ones I've written up.
 
 84 are listed here. I'm holding one back until I've asked its maker about it.
 
@@ -21,7 +23,6 @@ Run on 30 December 2026 on a Mac, each in an empty project, offline and logged o
 | copilotkit | 5.2.0 | yes, for Codex | no arguments, `--help`, `init`, `login`, `doctor` |
 | create-nx-workspace | 24.2.1 | yes, for all three | no arguments, `--help`, `app1` |
 | create-strapi-app | 5.68.0 | yes, for all three | no arguments, `--help`, `app1` |
-| nx | 24.2.1 | unclear, it differed for Codex in one run and not in another | no arguments, `--help`, `init`, `report`, `run-many -t build` |
 | react-doctor | 0.9.23 | yes, for Codex, Claude Code | no arguments, `--help`, `.`, `install` |
 | save-to-spotify |  | yes, for Claude Code | no arguments, `--help`, `login`, `status` |
 | Sentry for Python |  | yes, for all three | a few lines of code |
@@ -78,6 +79,7 @@ Run on 30 December 2026 on a Mac, each in an empty project, offline and logged o
 | netlify-cli | 27.33.0 | no | no arguments, `--help`, `status`, `deploy`, `init`, `build` |
 | next | 16.5.3 | no | no arguments, `--help`, `build`, `info` |
 | novu | 2.22.0 | no | no arguments, `--help`, `init`, `dev` |
+| nx | 24.2.1 | no (one difference showed up once and never again) | no arguments, `--help`, `init`, `report`, `run-many -t build` |
 | PlanetScale CLI |  | no | no arguments, `--help`, `org list`, `auth check` |
 | playwright | 1.66.1 | no | no arguments, `--help`, `install --dry-run`, `test` |
 | prisma | 8.0.1 | no | no arguments, `--help`, `init`, `generate`, `migrate dev` |

@@ -57,7 +57,8 @@ if (!argv.length) {
     const q = `  This runs "${strip(argv.join(" "))}" for real, up to ${max} times, in this folder.`;
     if (!process.stdin.isTTY) fail(`that would run "${argv.join(" ")}" up to ${max} times. Add --yes before the command if that's fine.`);
     const rl = createInterface({ input: process.stdin, output: process.stderr });
-    const a = await rl.question(`${q}\n  Go ahead? ${bold("[y/N]")} `); rl.close();
+    let answered = false; rl.on("SIGINT", () => { process.stderr.write("\n"); process.exit(130); }).on("close", () => { if (!answered) process.exit(1); });
+    const a = await rl.question(`${q}\n  Go ahead? ${bold("[y/N]")} `); answered = true; rl.close();
     if (!/^y(es)?$/i.test(a.trim())) process.exit(1);
   }
   const live = process.stderr.isTTY && !opts.json;

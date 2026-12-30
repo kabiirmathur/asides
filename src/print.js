@@ -14,10 +14,17 @@ function wrap(text, width) {
   for (const w of text.split(" ")) { if (l && (l + " " + w).length > width) { out.push(l); l = w; } else l = l ? l + " " + w : w; }
   return [...out, l];
 }
-function block(ls, paint, { all, max = 12 }) {
+// In a very long line, such as one-line JSON, skip to where it stops matching the closest line you got.
+function excerpt(t, others) {
+  let at = 0;
+  for (const o of others) { let i = 0; while (i < t.length && t[i] === o[i]) i++; at = Math.max(at, i); }
+  const from = at > 300 ? at - 80 : 0;
+  return (from ? "… " : "") + t.slice(from, from + 600) + (from + 600 < t.length ? " …" : "");
+}
+function block(ls, paint, { all, max = 12, others = [] }) {
   const width = Math.min(process.stdout.columns || 100, 100) - 6, out = [];
   for (const l of all ? ls : ls.slice(0, max)) {
-    const t = l.trim(), short = all || t.length <= 600 ? t : t.slice(0, 600) + " …";
+    const t = l.trim(), short = all || t.length <= 600 ? t : excerpt(t, others.map(o => o.trim()));
     for (const w of wrap(short, width)) out.push(`    ${paint("│")} ${paint(w)}`);
     if (HINT.test(t)) out.push(dim("      A tag for Claude Code. It removes the tag and may ask you about installing the plugin."));
   }
@@ -25,21 +32,23 @@ function block(ls, paint, { all, max = 12 }) {
   return out;
 }
 
+const codeText = c => (typeof c === "string" ? `a ${c}` : `exit code ${c}`);
+
 export function comparison(r, known, opts = {}) {
   const out = ["", `  ${bold(strip(r.command.join(" ")).replace(/\s+/g, " "))}`, ""];
   if (r.timedOut) out.push(yellow("  It was still running when the time ran out, so this may be incomplete. Try --timeout 60."), "");
   if (r.cut) out.push(yellow("  It printed more than 5 MB. Only the first 5 MB was compared."), "");
-  if (r.code) out.push(dim(`  The command ended with an error (exit code ${r.code}). That can hide differences.`), "");
+  if (r.code) out.push(dim(`  The command ended with ${codeText(r.code)}. That can hide differences.`), "");
   out.push(`  ${bold("You")} get ${r.lines ? count(r.lines, "line") : "no output"}.`, "");
   const groups = new Map();
   for (const x of r.results) { const k = JSON.stringify([x.added, x.removed, x.once, x.codeDiffers && x.code]); groups.set(k, [...(groups.get(k) ?? []), x]); }
   for (const g of groups.values()) {
     const who = bold(names(g.map(x => x.name))), many = g.length > 1, { added, removed, once } = g[0];
     const seenOnce = once.length ? (opts.all ? [dim("  Shown only the first time:"), ...block(once, dim, opts), ""] : [dim(`  ${count(once.length, "line")} came up only the first time. Add --all to see ${once.length === 1 ? "it" : "them"}.`), ""]) : [];
-    if (g[0].codeDiffers) out.push(yellow(`  For ${who} it ends with exit code ${g[0].code}, not ${r.code}.`), "");
+    if (g[0].codeDiffers) out.push(yellow(`  For ${who} it ends with ${codeText(g[0].code)}, not ${codeText(r.code)}.`), "");
     if (!added.length && !removed.length) { out.push(`  ${who} ${many ? "get" : "gets"} the same.`, "", ...seenOnce); continue; }
-    if (removed.length) out.push(`  ${who} ${many ? "don't" : "doesn't"} get ${removed.length === 1 ? "this line" : `these ${removed.length} lines`}:`, ...block(removed, dim, { ...opts, max: 4 }), "");
-    if (added.length) out.push(`  ${who} ${removed.length ? (many ? "get this instead" : "gets this instead") : (many ? "get the same, plus" : "gets the same, plus")}:`, ...block(added, yellow, opts), "");
+    if (removed.length) out.push(`  ${who} ${many ? "don't" : "doesn't"} get ${removed.length === 1 ? "this line" : `these ${removed.length} lines`}:`, ...block(removed, dim, { ...opts, max: 4, others: added }), "");
+    if (added.length) out.push(`  ${who} ${removed.length ? (many ? "get this instead" : "gets this instead") : (many ? "get the same, plus" : "gets the same, plus")}:`, ...block(added, yellow, { ...opts, others: removed }), "");
     out.push(...seenOnce);
   }
   if (known) {
@@ -62,6 +71,7 @@ export function scanned(s) {
     out.push(`  ${bold(count(known.length, "tool"))} here ${known.length === 1 ? "has" : "have"} something to say to an AI:`, "");
     for (const f of known) {
       out.push(`  ${bold(f.name)}${f.version ? dim(" " + f.version) : ""}${place(f)}  ${kind(f.known.kind)}`, ...block([f.known.says], yellow, { all: true }));
+      if (f.version !== f.known.version) out.push(dim(`      That's the wording from ${f.known.version}.${f.version ? ` You have ${f.version}, so yours may differ.` : ""}`));
       out.push(dim(`      See it: npx asides ${f.known.command.join(" ")}`), ...(f.known.off ? [dim(`      Turn it off: ${f.known.off}`)] : []), "");
     }
   }

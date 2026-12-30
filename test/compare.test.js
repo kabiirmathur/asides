@@ -30,3 +30,6 @@ test("every trace of an agent session is cleared, and nothing else", () => {
   const gone = ["CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID", "CODEX_SANDBOX_NETWORK_DISABLED", "CURSOR_CONVERSATION_ID", "OPENCODE_PID", "COPILOT_AGENT_SESSION_ID", "AI_AGENT", "AGENT"], kept = ["CODEX_HOME", "SSH_AGENT_PID", "GEMINI_API_KEY", "MY_AGENT", "CI", "PATH"];
   const e = envFor(null, Object.fromEntries([...gone, ...kept].map(k => [k, "1"]))); for (const k of gone) assert.equal(e[k], undefined, k); for (const k of kept) assert.equal(e[k], "1", k);
 });
+test("a hint deep in one-line JSON, a changed number of minutes and an extra link part are all found", async () => { for (const m of ["json", "minutes", "link"]) assert.equal((await go(m, { agents: ["codex"] })).results[0].added.length, 1, m); });
+test("a crash is called a crash", async () => { const r = await go("crash", { agents: ["codex"] }); assert.equal(r.code, "crash (SIGKILL)"); assert.equal(r.results[0].codeDiffers, false); });
+test("hidden selectors are shown and a real flag is left alone", async () => { assert.deepEqual((await go("selectors", { agents: ["codex"] })).results[0].added, ["ok<U+E0110><U+E0120> \u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}"]); });

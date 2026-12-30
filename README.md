@@ -54,7 +54,7 @@ I saw each of these by running the tool on 30 December 2026. "Source" is the lin
 | Convex 1.52.0 | how to carry on without an account | useful | none found |
 | create-strapi-app 5.68.0 | a clear error in place of a question it can't answer ([source](https://github.com/strapi/strapi/blob/6d0841e3a115824671ae9a20320e66ead8a4a3d1/packages/cli/create-strapi-app/src/index.ts#L26)) | useful | none found |
 
-I ran [85 tools](docs/tested.md) and 23 changed what they print. I mostly picked ones I suspected, so don't read it as "one in four tools does this". These ten are the ones I've written up.
+I ran [85 developer tools](docs/tested.md) and 23 changed what they print. I mostly picked ones I suspected, so don't read it as "one in four tools does this". These ten are the ones I've written up.
 
 None of this is an attack. Most of it is in public code, and Slack and Cloudflare both tell the agent to ask you first. I just think you should be able to see it.
 
@@ -73,6 +73,8 @@ You could hide the fact that an agent is running, but then you'd lose the useful
 1. It runs your command twice as you, with every known agent setting removed.
 2. It runs it as each agent, with the settings that agent puts on its commands, such as `GEMINI_CLI=1`.
 3. If anything differs, it runs it again both ways. A line only counts if the agent gets it every time and you never do.
+
+It ignores colours, spacing, spinners, clock times, durations in milliseconds and random ids. If a line's numbers or link values change between two runs of the same kind, it ignores those in that line too.
 
 So the command really runs, 5 to 11 times. Only `<tool> --help` and `<tool> --version` run straight away. For anything else, asides asks first.
 

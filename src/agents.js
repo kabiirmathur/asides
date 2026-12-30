@@ -1,6 +1,6 @@
 // The settings each agent puts on the commands it runs. Tools read these to tell who is running them.
 export const AGENTS = {
-  codex: { name: "Codex", env: { CODEX_THREAD_ID: "asides", CODEX_CI: "1" } },
+  codex: { name: "Codex", env: { CODEX_THREAD_ID: "asides", CODEX_CI: "1", ...(process.platform === "darwin" && { CODEX_SANDBOX: "seatbelt" }) } }, // the sandbox setting is only there on a Mac
   gemini: { name: "Gemini CLI", env: { GEMINI_CLI: "1" } },
   claude: { name: "Claude Code", env: { CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "cli", AI_AGENT: "claude-code" } },
   cursor: { name: "Cursor", env: { CURSOR_AGENT: "1" } },

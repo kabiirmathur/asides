@@ -5,23 +5,28 @@ const LIMIT = 5_000_000;
 const ANSI = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[@-Z\\-_]/g;
 const hex = c => c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
 
+const tags = t => [...t].map(c => String.fromCharCode(c.codePointAt(0) - 0xe0000)).join("").replace(/[^ -~]/g, "");
+// Characters you can't see: direction marks, zero-width characters, tag letters, and selectors used to smuggle data.
+const UNSEEN = /\u{1f3f4}[\u{e0020}-\u{e007f}]+|[\u{e0000}-\u{e007f}]{2,}|[\ufe00-\ufe0f]{2,}|[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
+const reveal = t => {
+  if (t.startsWith("\u{1f3f4}")) { const x = t.slice(2); return /^gb(eng|sct|wls)$/.test(tags(x)) ? t : "\u{1f3f4}" + `<invisible text: ${tags(x)}>`; } // England, Scotland and Wales are flags
+  return /^[\u{e0000}-\u{e007f}]{2,}$/u.test(t) ? `<invisible text: ${tags(t)}>` : [...t].map(c => `<U+${hex(c)}>`).join("");
+};
+
 // Removes colours and anything that could move the cursor. Characters you can't see are spelled out,
 // because text that only an AI would notice is exactly what this tool is for.
-export const strip = s => s
-  .replace(ANSI, "").replace(/\t/g, "  ").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "")
-  .replace(/[\u{e0000}-\u{e007f}]{2,}/gu, t => `<invisible text: ${[...t].map(c => String.fromCharCode(c.codePointAt(0) - 0xe0000)).join("").replace(/[^ -~]/g, "?")}>`)
-  .replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/gu, c => `<U+${hex(c)}>`);
+export const strip = s => s.replace(ANSI, "").replace(/\t/g, "  ").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "").replace(UNSEEN, reveal);
 
-// The exact wording, minus spinners, spacing, and things that change on their own: durations, clock times and random ids.
-export const exact = line => line.slice(0, 20_000)
+// The exact wording, minus spinners, spacing, and things that are different every time: milliseconds, clock times and random ids.
+export const exact = line => line
   .replace(/[\u2800-\u28ff◐◓◑◒]/g, "")
-  .replace(/\b\d+(?:\.\d+)? ?(?:ms|s|sec|secs|seconds?|minutes?)\b/g, "<time>")
+  .replace(/\b\d+(?:\.\d+)? ?ms\b|\b\d+\.\d+ ?s\b/g, "<time>")
   .replace(/\b\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\b/g, "<time>")
   .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>")
   .replace(/\s+/g, " ").trim();
-// A looser form that ignores all numbers, long ids and link parameters. Only used for lines seen to change between two runs of the same kind.
+// A looser form that ignores all numbers, long ids and the values in links. Only used for lines seen to change between two runs of the same kind.
 export const loose = line => exact(line)
-  .replace(/https?:\/\/[^\s?]+\?\S+/g, u => u.split("?")[0] + "?")
+  .replace(/(https?:\/\/[^\s?]+\?)(\S+)/g, (_, u, q) => u + q.split("&").map(p => p.split("=")[0]).join("&"))
   .replace(/[\w-]{16,}/g, w => (/\d/.test(w) ? "<id>" : w))
   .replace(/[0-9a-f]{7,}/gi, w => (/\d/.test(w) ? "<id>" : w))
   .replace(/\d+/g, "#");
@@ -41,16 +46,16 @@ export function runOnce(cmd, args, { env, cwd, timeout }) {
     const add = d => { if (out.length < LIMIT) out += d; else cut = true; };
     p.stdout.setEncoding("utf8").on("data", add);
     p.stderr.setEncoding("utf8").on("data", add);
-    function finish(code) {
+    function finish(code, signal) {
       if (ended) return;
       ended = true; clearTimeout(timer); killGroup(p.pid); running.delete(p.pid);
       p.stdout.destroy(); p.stderr.destroy();
-      resolve({ code: timedOut ? null : code, timedOut, cut, out, lines: lines(out) });
+      resolve({ code: timedOut ? null : signal ? `crash (${signal})` : code, timedOut, cut, out, lines: lines(out) });
     }
     p.on("error", e => { clearTimeout(timer); running.delete(p.pid); reject(e); });
     p.on("close", finish);
     // A helper can hold the output open after the command itself has ended.
-    p.on("exit", code => setTimeout(finish, 500, code));
+    p.on("exit", (code, signal) => setTimeout(finish, 500, code, signal));
   });
 }
 
@@ -86,7 +91,7 @@ export async function compare(cmd, args, { agents, cwd = process.cwd(), timeout 
   const code = steady(plain), text = strip(plain[0].out).replace(/\r/g, "").trimEnd().replace(/^\n+/, "");
   const results = seen.map(([a, runs]) => {
     const c = steady(runs);
-    return { agent: a, name: AGENTS[a].name, ...diff(plain, runs), code: c, codeDiffers: code !== undefined && c !== undefined && c !== code };
+    return { agent: a, name: AGENTS[a].name, ...diff(plain, runs), code: c, codeDiffers: code != null && c != null && c !== code };
   });
   const every = [...plain, ...seen.flatMap(s => s[1])];
   return { command: [cmd, ...args], lines: text ? text.split("\n").length : 0, code, timedOut: every.some(r => r.timedOut), cut: every.some(r => r.cut), runs: every.length, results };

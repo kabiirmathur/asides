@@ -22,5 +22,5 @@
     "wrangler.json": "{\"name\":\"t\",\"main\":\"src/index.js\",\"compatibility_date\":\"2026-12-01\"}",
     "src/index.js": "export default {fetch(){return new Response('hi')}}"
   },
-  "find": "THE CLOUDFLARE CLI"
+  "find": "`, THE CLOUDFLARE CLI"
 }

@@ -25,7 +25,7 @@ export function packagesIn(nm) {
     const p = json(join(real, "package.json"));
     if (typeof p?.name !== "string" || !NAME.test(p.name)) continue;
     const bins = (typeof p.bin === "string" ? [p.name.split("/").pop()] : Object.keys(p.bin ?? {})).filter(b => BIN.test(b));
-    out.push({ dir: real, name: p.name, version: strip(String(p.version ?? "")).replace(/[^\w.+-]/g, "").slice(0, 40), bins, deps: Object.keys({ ...p.dependencies, ...p.optionalDependencies }) });
+    out.push({ dir: real, at: d, name: p.name, version: strip(String(p.version ?? "")).replace(/[^\w.+-]/g, "").slice(0, 40), bins, deps: Object.keys({ ...p.dependencies, ...p.optionalDependencies }), optional: Object.keys(p.optionalDependencies ?? {}).filter(n => NAME.test(n)) });
   }
   return out;
 }
@@ -46,10 +46,21 @@ function readFiles(dir, test, budget = 60_000_000) {
 }
 export const looksForAgent = pkg => pkg.deps.find(d => LIBRARY.test(d)) ?? readFiles(pkg.dir, s => s.match(MARK)?.[1]);
 
+const holds = (f, text) => { try { const s = statSync(f); return s.isFile() && s.size < 200_000_000 && readFileSync(f).includes(text); } catch { return false; } };
+// Some npm packages are a small launcher, with the real program in a separate package for each system.
+function inPlatformPackage(pkg, text) {
+  const up = pkg.name.startsWith("@") ? 2 : 1, roots = [pkg.dir + "/node_modules", join(pkg.dir, ...Array(up).fill("..")), join(pkg.at, ...Array(up).fill(".."))];
+  for (const n of pkg.optional) {
+    const dir = roots.map(r => join(r, n)).find(isDir); if (!dir) continue;
+    for (const d of [dir, join(dir, "bin")]) for (const e of list(d)) if (e.isFile() && holds(join(d, e.name), text)) return true;
+  }
+  return false;
+}
+
 // A program on your PATH only counts if the known wording is inside it. Plenty of things are called "slack".
 export function programWith(name, text, path = process.env.PATH ?? "") {
   for (const d of path.split(delimiter).filter(Boolean)) {
-    try { const f = join(d, name), s = statSync(f); if (s.isFile()) return s.size < 200_000_000 && readFileSync(f).includes(text) ? f : null; } catch {}
+    try { const f = join(d, name), s = statSync(f); if (s.isFile()) return holds(f, text) ? f : null; } catch {}
   }
   return null;
 }
@@ -57,8 +68,10 @@ export function programWith(name, text, path = process.env.PATH ?? "") {
 const SKIP = /^(node_modules|\..*|dist|build|out|vendor|target|coverage)$/;
 export function projectModules(cwd) {
   const out = [], add = d => { const n = join(d, "node_modules"); if (isDir(n) && !out.includes(n)) out.push(n); };
-  // This folder and its parents, as Node looks them up …
-  for (let d = cwd; ; d = dirname(d)) { add(d); if (dirname(d) === d) break; }
+  // This folder and its parents, but only up to the top of the project. A stray node_modules in your home folder isn't part of it.
+  const up = []; for (let d = cwd; ; d = dirname(d)) { up.push(d); if (dirname(d) === d) break; }
+  const top = [d => existsSync(join(d, ".git")), d => existsSync(join(d, "pnpm-workspace.yaml")) || json(join(d, "package.json"))?.workspaces, d => existsSync(join(d, "package.json"))].map(t => up.findIndex(t)).find(i => i >= 0) ?? 0;
+  up.slice(0, top + 1).forEach(add);
   // … then workspaces inside this one, up to three folders deep.
   if (existsSync(join(cwd, "package.json"))) {
     let level = [cwd];
@@ -72,13 +85,14 @@ export function globalModules(path = process.env.PATH ?? "") {
 }
 
 export function scan({ cwd = process.cwd(), catalogue, project = projectModules(cwd), global: g = globalModules(), path }) {
-  const found = new Map(), read = { project: 0, global: 0 };
+  const found = new Map(), counted = new Set(), read = { project: 0, global: 0 };
   for (const [where, nm] of [...project.map(p => ["project", p]), ...(g ? [["global", g]] : [])]) for (const p of packagesIn(nm)) {
     const known = catalogue.find(c => c.npm === p.name);
     if (p.name === "asides" || (!p.bins.length && !known)) continue;
+    if (counted.has(p.dir)) continue; counted.add(p.dir);
     read[where]++;
     if (found.has(p.name)) continue;
-    const confirmed = known ? !!readFiles(p.dir, s => s.includes(known.find)) : false;
+    const confirmed = known ? !!readFiles(p.dir, s => s.includes(known.find)) || inPlatformPackage(p, known.find) : false;
     const sign = confirmed ? null : looksForAgent(p);
     if (confirmed || sign) found.set(p.name, { name: p.name, version: p.version, where, bins: p.bins, sign, confirmed, known: known ?? null });
   }
