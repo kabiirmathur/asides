@@ -1,0 +1,20 @@
+{
+  "tool": "Supabase CLI",
+  "version": "3.8.0",
+  "seen": "2026-12-30",
+  "command": [
+    "supabase",
+    "init"
+  ],
+  "agents": [
+    "codex",
+    "gemini",
+    "claude"
+  ],
+  "kind": "mixed",
+  "says": "Coding agents: offer this to the user and ask before changing supabase/config.jsonc.",
+  "note": "Offers its new experimental local stack. People at a terminal get the same offer, without this last line.",
+  "source": "https://github.com/supabase/cli/blob/6a1739283b16866c1ea9a76df2876564c36197c6/apps/cli/src/command-internal/stack-nudge.ts#L57",
+  "npm": "supabase",
+  "find": "Coding agents: offer this to the user"
+}

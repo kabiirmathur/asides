@@ -1,0 +1,20 @@
+{
+  "tool": "Convex",
+  "version": "1.52.0",
+  "seen": "2026-12-30",
+  "command": [
+    "convex",
+    "init"
+  ],
+  "agents": [
+    "codex",
+    "gemini",
+    "claude"
+  ],
+  "kind": "useful",
+  "says": "You aren't logged in to Convex. Convex will run locally on this machine for now. If the user doesn't have a Convex account and wants to try Convex in the cloud, follow https://convex.dev/auth.md to get a cloud deployment they can claim later.",
+  "note": "Explains how to carry on without an account.",
+  "source": "https://www.npmjs.com/package/convex/v/1.52.0",
+  "npm": "convex",
+  "find": "You aren't logged in to Convex"
+}

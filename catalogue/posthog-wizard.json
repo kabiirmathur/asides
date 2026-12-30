@@ -1,0 +1,19 @@
+{
+  "tool": "PostHog wizard",
+  "version": "3.7.0",
+  "seen": "2026-12-30",
+  "command": [
+    "wizard"
+  ],
+  "agents": [
+    "codex",
+    "gemini",
+    "claude"
+  ],
+  "kind": "mixed",
+  "says": "Coding agents set up PostHog with hog, PostHog's CLI.",
+  "note": "The wizard needs a person, so it sends agents to PostHog's other tool.",
+  "source": "https://github.com/PostHog/wizard/blob/5dfabe4b9c4bf83ee557a5b217c8787c8e4ea40e/src/cli/runners/point-agent-to-hog.ts#L196",
+  "npm": "@posthog/wizard",
+  "find": "Coding agents set up PostHog with hog"
+}

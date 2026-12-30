@@ -1,0 +1,19 @@
+{
+  "tool": "Upstash CLI",
+  "version": "1.9.1",
+  "seen": "2026-12-30",
+  "command": [
+    "upstash",
+    "--help"
+  ],
+  "agents": [
+    "codex"
+  ],
+  "kind": "promotes",
+  "says": "Upstash skills and MCP server for coding agents: `npx -y upstash@latest setup --codex --yes`. Guide: https://upstash.com/get-started.md",
+  "note": "Offers its skills and MCP server. The setup command names the agent that is asking, and Claude Code gets a different line that starts \"Tell the user\".",
+  "source": "https://github.com/upstash/cli/blob/19f80c5a833a0789604e0c0379235a5dfb8512f9/src/agent-hints.ts#L139",
+  "npm": "@upstash/cli",
+  "off": "UPSTASH_NO_AGENT_HINTS=1",
+  "find": "skills and MCP server for coding agents"
+}

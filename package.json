@@ -1,0 +1,14 @@
+{
+  "name": "asides",
+  "version": "0.1.0",
+  "description": "See what your command-line tools say to your AI agent but not to you.",
+  "type": "module",
+  "bin": { "asides": "bin/asides.js" },
+  "files": ["bin", "src", "catalogue"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "check-catalogue": "node scripts/check-catalogue.js" },
+  "keywords": ["cli", "ai-agents", "coding-agents", "codex", "gemini-cli", "claude-code", "cursor", "developer-tools"],
+  "repository": { "type": "git", "url": "git+https://github.com/kabiirmathur/asides.git" },
+  "author": "Kabiir Mathur",
+  "license": "MIT"
+}

@@ -1,0 +1,19 @@
+{
+  "tool": "create-strapi-app",
+  "version": "5.68.0",
+  "seen": "2026-12-30",
+  "command": [
+    "create-strapi-app"
+  ],
+  "agents": [
+    "codex",
+    "gemini",
+    "claude"
+  ],
+  "kind": "useful",
+  "says": "Error   Please specify the <directory> of your project. A coding agent is running the CLI, so the CLI cannot ask for it.",
+  "note": "Replaces a question the agent couldn't answer with a clear error.",
+  "source": "https://github.com/strapi/strapi/blob/6d0841e3a115824671ae9a20320e66ead8a4a3d1/packages/cli/create-strapi-app/src/index.ts#L26",
+  "npm": "create-strapi-app",
+  "find": "A coding agent is running the CLI"
+}

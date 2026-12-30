@@ -1,0 +1,19 @@
+{
+  "tool": "Stripe CLI",
+  "version": "1.57.0",
+  "seen": "2026-12-30",
+  "command": [
+    "stripe",
+    "--help"
+  ],
+  "agents": [
+    "codex",
+    "gemini",
+    "claude"
+  ],
+  "kind": "mixed",
+  "says": "Run `stripe agent setup` to install or update the Stripe plugin.",
+  "note": "One line for its plugin inside a longer block of useful advice for agents.",
+  "source": "https://github.com/stripe/stripe-cli/blob/9d968107d5076530d2c7d50587b96f657323e29a/pkg/cmd/root.go#L68",
+  "find": "to install or update the Stripe plugin"
+}

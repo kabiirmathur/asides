@@ -1,0 +1,18 @@
+{
+  "tool": "Vercel CLI",
+  "version": "69.11.1",
+  "seen": "2026-12-30",
+  "command": [
+    "vercel",
+    "whoami"
+  ],
+  "agents": [
+    "claude"
+  ],
+  "kind": "promotes",
+  "says": "<claude-code-hint v=\"1\" type=\"plugin\" value=\"vercel@claude-plugins-official\" />",
+  "note": "A documented Claude Code tag for suggesting a plugin. Claude Code removes it and may ask you about installing.",
+  "source": "https://github.com/vercel/vercel/blob/1171826449869b98c484b5932583f70cace3f924/internals/cli-core/src/index.ts#L495",
+  "npm": "vercel",
+  "find": "vercel@claude-plugins-official"
+}

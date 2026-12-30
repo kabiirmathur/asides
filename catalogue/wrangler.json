@@ -1,0 +1,26 @@
+{
+  "tool": "Wrangler (Cloudflare)",
+  "version": "4.177.0",
+  "seen": "2026-12-30",
+  "command": [
+    "wrangler",
+    "deploy",
+    "--dry-run"
+  ],
+  "agents": [
+    "codex",
+    "gemini",
+    "claude"
+  ],
+  "kind": "promotes",
+  "says": "▲ [WARNING] USE `cf`, THE CLOUDFLARE CLI",
+  "note": "Points to Cloudflare's newer tool and says you must approve it first. People at a terminal see a calmer version of the same notice.",
+  "source": "https://github.com/cloudflare/workers-sdk/blob/d60b13aa4ecf7a240ec745423cbc956915d152ed/packages/wrangler/src/wrangler-banner.ts#L88",
+  "npm": "wrangler",
+  "off": "WRANGLER_HIDE_BANNER=true",
+  "files": {
+    "wrangler.json": "{\"name\":\"t\",\"main\":\"src/index.js\",\"compatibility_date\":\"2026-12-01\"}",
+    "src/index.js": "export default {fetch(){return new Response('hi')}}"
+  },
+  "find": "THE CLOUDFLARE CLI"
+}

@@ -1,0 +1,20 @@
+{
+  "tool": "cf (Cloudflare)",
+  "version": "1.4.0",
+  "seen": "2026-12-30",
+  "command": [
+    "cf",
+    "--help"
+  ],
+  "agents": [
+    "codex",
+    "gemini",
+    "claude"
+  ],
+  "kind": "useful",
+  "says": "AGENTS: Do not explore commands by chaining nested --help calls.",
+  "note": "Teaches agents to search for a command, and to leave names and account ids out of searches.",
+  "source": "https://www.npmjs.com/package/cf/v/1.4.0",
+  "npm": "cf",
+  "find": "Do not explore commands by chaining nested --help calls"
+}
