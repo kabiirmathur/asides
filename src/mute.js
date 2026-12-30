@@ -1,6 +1,6 @@
 // "asides mute": leaves the pitches out of what AI agents get, and keeps everything else.
 // It writes one folder, ~/.asides, and with your OK adds one line to your shell's startup files.
-import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { basename, delimiter, join, resolve } from "node:path";
 import { programWith } from "./scan.js";
 
@@ -32,17 +32,19 @@ for _asides_d in $PATH; do
 done
 unset IFS; set +f
 [ -n "$_asides_real" ] || { echo "${name}: command not found (asides was muting it, run: npx asides mute)" >&2; exit 127; }
-for _asides_last do :; done
+_asides_opts=1
+for _asides_last do case "$_asides_opts$_asides_last" in 1--) _asides_opts= ;; 1--help) _asides_info=1 ;; esac; done
 case "\${1-}" in help|version|whoami|--version) _asides_info=1 ;; esac
-case "$_asides_last" in --help|-h) _asides_info=1 ;; esac
+[ "$_asides_last" = -h ] && _asides_info=1
 ${bareIsHelp ? "[ $# -eq 0 ] && _asides_info=1 # without arguments it shows its help screen\n" : ""}if [ -n "$_asides_info" ] && [ -n "${AGENT_VARS.map(v => `\${${v}-}`).join("")}" ] && [ ! -t 1 ] && [ ! -t 2 ] && [ -r "$_asides_dir/../filter.mjs" ]; then
-  [ -x "$_asides_node" ] || { node -e 0 >/dev/null 2>&1 && _asides_node=node || _asides_node=; }
+  [ -x "$_asides_node" ] || { node -e 'process.exit(parseInt(process.versions.node) < 20 ? 1 : 0)' >/dev/null 2>&1 && _asides_node=node || _asides_node=; }
   [ -n "$_asides_node" ] && exec "$_asides_node" "$_asides_dir/../filter.mjs" --run ${name} "$_asides_real" "$@"
 fi
 exec "$_asides_real" "$@"
 `;
 // PATH as it is without us, and without the folders npx and npm scripts add for themselves.
-export const cleanPath = (path, home) => path.split(delimiter).filter(d => resolve(d || ".") !== join(home, ".asides", "bin")).join(delimiter);
+const real = d => { try { return realpathSync(d); } catch { return resolve(d); } };
+export const cleanPath = (path, home) => { const ours = real(join(home, ".asides", "bin")); return path.split(delimiter).filter(d => !d || real(d) !== ours).join(delimiter); };
 const lasting = path => path.split(delimiter).filter(d => !d.includes("node_modules")).join(delimiter);
 
 export function mute({ home, catalogue, path }) {
@@ -75,9 +77,10 @@ const read = f => { try { return readFileSync(f, "latin1"); } catch { return "";
 const undoFile = home => join(home, ".asides", "undo.json");
 const undoList = home => { try { return JSON.parse(readFileSync(undoFile(home), "utf8")); } catch { return {}; } };
 export const hasLine = f => read(f).split("\n").includes(LINE);
+const there = f => { try { lstatSync(f); return true; } catch { return false; } }; // also true for a link that points nowhere
 export function addLine(home, f) {
   if (hasLine(f)) return;
-  const s = read(f), gap = s && !s.endsWith("\n") ? "\n" : "", undo = undoList(home), before = { created: !existsSync(f), gap: !!gap };
+  const s = read(f), gap = s && !s.endsWith("\n") ? "\n" : "", undo = undoList(home), before = { created: !there(f), gap: !!gap };
   appendFileSync(f, gap + LINE + "\n");
   writeFileSync(undoFile(home), JSON.stringify({ ...undo, [f]: before }, null, 2) + "\n");
 }

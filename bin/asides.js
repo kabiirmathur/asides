@@ -56,8 +56,9 @@ const bare = c => { const x = c[0] === "npx" ? c.slice(1).filter((w, i) => !(i =
 const readOnly = c => c.length === 2 && (c[1] === "--help" || c[1] === "--version");
 
 // Look at the real tools, not at our own wrappers and switches.
-const home = homedir(), isMuted = existsSync(join(home, ".asides", "env"));
-process.env.PATH = cleanPath(process.env.PATH ?? "", home);
+const home = homedir(), fullPath = process.env.PATH ?? "";
+process.env.PATH = cleanPath(fullPath, home);
+const isMuted = existsSync(join(home, ".asides", "env")) && (process.env.PATH !== fullPath || startupFiles(home).some(hasLine));
 if (isMuted) for (const c of catalogue) if (c.off) { const [k, v] = c.off.split("="); if (process.env[k] === v) delete process.env[k]; }
 
 if (!argv.length) {

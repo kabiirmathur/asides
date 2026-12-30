@@ -53,13 +53,14 @@ export function run(tool, real, args, dir) {
     return { from, drop, to };
   });
   let last = Date.now();
-  process.on("SIGINT", () => {}).on("SIGQUIT", () => {}); // Ctrl-C reaches the tool by itself. Wait for it to finish.
+  // Ctrl-C reaches the tool by itself, so only pass it on if the tool is still there two seconds later.
+  for (const s of ["SIGINT", "SIGQUIT"]) process.on(s, () => setTimeout(() => { if (p.exitCode === null && p.signalCode === null) p.kill(s); }, 2000).unref());
   for (const s of ["SIGTERM", "SIGHUP"]) process.on(s, () => p.kill(s));
   p.on("error", e => { console.error(`asides: can't start ${real}: ${e.message}`); process.exitCode = 126; });
   p.on("exit", (code, signal) => {
     process.exitCode = signal ? 128 + (constants.signals[signal] ?? 0) : code;
     // Node ends by itself once everything is written. This is only for helpers that keep the output open after the tool has ended.
-    const t = setInterval(() => { if (Date.now() - last > 1500 && pairs.every(x => !x.from.readableLength && !x.drop.readableLength && !x.drop.writableLength && !x.to.writableLength)) { clearInterval(t); for (const x of pairs) x.from.destroy(); } }, 200);
+    const ended = Date.now(), t = setInterval(() => { if ((Date.now() - last > 1500 || Date.now() - ended > 5000) && pairs.every(x => !x.from.readableLength && !x.drop.readableLength && !x.drop.writableLength && !x.to.writableLength)) { clearInterval(t); for (const x of pairs) x.from.destroy(); } }, 200);
     t.unref();
   });
 }
