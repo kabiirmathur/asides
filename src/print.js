@@ -81,6 +81,7 @@ export function scanned(s) {
     for (const f of rest) { const b = f.bins.includes(f.name) ? f.name : f.bins[0]; out.push(`    ${f.name.padEnd(w)}  ${dim(b ? `npx asides ${b} --help` : "")}${place(f)}`); }
     out.push("");
   }
+  if (known.some(f => f.known.mute || f.known.off)) out.push(`  Leave the pitches out of what your AI gets: ${bold("npx asides mute")}`, "");
   if (!known.length) out.push(`  To check any other tool: ${bold("npx asides <tool> --help")}`, "");
   return out.join("\n");
 }

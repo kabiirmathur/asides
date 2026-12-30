@@ -2,17 +2,22 @@
 import { createInterface } from "node:readline/promises";
 import { basename } from "node:path";
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { AGENTS, DEFAULT_AGENTS } from "../src/agents.js";
 import { compare, killAll, maxRuns, strip } from "../src/compare.js";
 import { scan } from "../src/scan.js";
 import { catalogue } from "../src/catalogue.js";
 import { comparison, scanned, bold } from "../src/print.js";
+import { mute, unmute, muted, startupFiles, addLine, hasLine, LINE } from "../src/mute.js";
 
 const HELP = `
   asides: see what your command-line tools say to your AI agent but not to you.
 
   npx asides                     List the installed tools that look for an AI. Only reads files.
   npx asides slack --help        Run a command as you, then as an AI, and show the difference.
+  npx asides mute                Leave the pitches out of what your AI gets. Useful tips stay.
+  npx asides muted               Show what was left out.
+  npx asides unmute              Undo it.
   npx asides off                 Print the off switches tools offer for these messages.
 
   Options go before the command:
@@ -37,6 +42,13 @@ while (argv[0]?.startsWith("-")) {
   else fail(`I don't know the option ${a}. Options for the tool itself go after its name. See: asides --help`);
 }
 
+// Ctrl-C stops it, and so does anything other than yes.
+async function yes(question) {
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  let answered = false; rl.on("SIGINT", () => { process.stderr.write("\n"); process.exit(130); }).on("close", () => { if (!answered) process.exit(1); });
+  const a = await rl.question(`${question} ${bold("[y/N]")} `); answered = true; rl.close();
+  return /^y(es)?$/i.test(a.trim());
+}
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // Drops a leading npx, so "npx wrangler deploy" matches wrangler's entry.
 const bare = c => { const x = c[0] === "npx" ? c.slice(1).filter((w, i) => !(i === 0 && w === "-y")) : c; return [basename(x[0] ?? ""), ...x.slice(1)]; };
@@ -49,6 +61,22 @@ if (!argv.length) {
 } else if (argv[0] === "off" && argv.length === 1) {
   const has = catalogue.filter(c => c.off), not = catalogue.filter(c => !c.off && c.kind !== "useful");
   console.log(["# Off switches the tools themselves offer. Add these to your shell profile.", ...has.map(c => `export ${c.off}  # ${c.tool}`), "", "# No off switch found for:", ...not.map(c => `#   ${c.tool}`)].join("\n"));
+} else if (argv[0] === "mute" && argv.length === 1) {
+  const home = homedir(), files = startupFiles(home, process.env.SHELL), missing = files.filter(f => !hasLine(f)), short = f => f.replace(home, "~");
+  if (process.platform === "win32") fail("mute doesn't work on Windows yet");
+  const { lines, switches } = mute({ home, catalogue, path: process.env.PATH ?? "" });
+  console.log(["", ...(lines.length ? [`  ${bold("Muted when an AI runs them.")} Only the pitch goes. Nothing changes when you run them yourself.`, ...lines.map(c => `    ${c.tool}`), ""] : ["  None of the tools whose pitch I can take out are installed here.", ""]),
+    `  ${bold("Turned off with the tool's own setting.")} That's for you too.`, ...switches.map(c => `    ${c.tool}  ${c.off}`), ""].join("\n"));
+  let done = !missing.length;
+  if (missing.length && (opts.yes || (process.stdin.isTTY && await yes(`  This needs one line in ${missing.map(short).join(" and ")}. Add it?`)))) { missing.forEach(addLine); done = true; }
+  console.log(done && files.length ? "\n  Done. Open a new terminal and start your agent from there." : `\n  Not on yet. Put this line at the end of your shell's startup files (sh, bash or zsh):\n\n    ${LINE}`);
+  console.log("  See what was left out: npx asides muted\n  Undo it: npx asides unmute\n  New tool installed? Run npx asides mute again.\n");
+} else if (argv[0] === "unmute" && argv.length === 1) {
+  const { had, changed } = unmute({ home: homedir() });
+  console.log(had || changed.length ? `\n  Undone.${changed.length ? ` Took the line out of ${changed.join(" and ")}.` : ""} Terminals that are already open keep the old settings until you close them.\n` : "\n  Nothing to undo.\n");
+} else if (argv[0] === "muted" && argv.length === 1) {
+  const all = muted({ home: homedir() });
+  console.log(opts.json ? JSON.stringify(all, null, 2) : all.length ? ["", ...all.flatMap(m => [`  ${bold(strip(m.tool))}  ${m.times === 1 ? "once" : `${m.times} times`}, last on ${strip(m.last).slice(0, 10)}`, `    ${strip(m.text)}`, ""])].join("\n") : "\n  Nothing has been left out yet. Some agents don't let tools write this list, so it can miss some.\n");
 } else {
   const asked = bare(argv), max = maxRuns(opts.agents);
   // Stop the tool too, not just asides.
@@ -56,10 +84,7 @@ if (!argv.length) {
   if (!opts.yes && !readOnly(asked)) {
     const q = `  This runs "${strip(argv.join(" "))}" for real, up to ${max} times, in this folder.`;
     if (!process.stdin.isTTY) fail(`that would run "${argv.join(" ")}" up to ${max} times. Add --yes before the command if that's fine.`);
-    const rl = createInterface({ input: process.stdin, output: process.stderr });
-    let answered = false; rl.on("SIGINT", () => { process.stderr.write("\n"); process.exit(130); }).on("close", () => { if (!answered) process.exit(1); });
-    const a = await rl.question(`${q}\n  Go ahead? ${bold("[y/N]")} `); answered = true; rl.close();
-    if (!/^y(es)?$/i.test(a.trim())) process.exit(1);
+    if (!await yes(`${q}\n  Go ahead?`)) process.exit(1);
   }
   const live = process.stderr.isTTY && !opts.json;
   try {
@@ -69,6 +94,6 @@ if (!argv.length) {
     console.log(opts.json ? JSON.stringify(r, null, 2) : comparison(r, known, opts));
   } catch (e) {
     if (live) process.stderr.write("\r\x1b[K");
-    fail(e.code === "ENOENT" ? strip(`there is no command called "${argv[0]}" here. For an npm package, try: npx asides npx ${argv.join(" ")}`) : e.message);
+    fail(e.code === "ENOENT" ? strip(`there is no command called "${argv[0]}" here. If it comes from npm, use the package's full name: npx asides npx <package> ${argv.slice(1).join(" ")}`) : e.message);
   }
 }

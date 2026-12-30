@@ -1,0 +1,21 @@
+{
+  "tool": "Shopify CLI",
+  "version": "5.2.9",
+  "seen": "2026-12-30",
+  "command": [
+    "shopify",
+    "version"
+  ],
+  "agents": [
+    "claude"
+  ],
+  "kind": "promotes",
+  "says": "<claude-code-hint v=\"1\" type=\"plugin\" value=\"shopify-ai-toolkit@claude-plugins-official\" />",
+  "note": "A documented Claude Code tag for suggesting a plugin. Claude Code removes it and may ask you about installing.",
+  "source": "https://github.com/Shopify/cli/blob/4a6da6c77245d2be37ab817ac1468d0a12aaf3a2/packages/cli-kit/src/private/node/plugin-hints.ts#L8",
+  "npm": "@shopify/cli",
+  "find": "shopify-ai-toolkit@claude-plugins-official",
+  "mute": [
+    "<claude-code-hint v=\"1\" type=\"plugin\" "
+  ]
+}

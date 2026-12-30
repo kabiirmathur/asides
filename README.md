@@ -1,6 +1,6 @@
 # asides
 
-**See what your command-line tools say to your AI agent but not to you.**
+**See what your command-line tools say to your AI agent but not to you. Then mute the pitches.**
 
 Some tools check who is running them. When it's a coding agent like Codex, Gemini CLI, Claude Code or Cursor, they print something different. Sometimes that's good help. Sometimes it's a pitch for a plugin.
 
@@ -35,6 +35,21 @@ $ npx asides slack --help
     │ Coding agents: If the Slack plugin isn't installed, … (the same line as above)
 ```
 
+## Mute the pitches
+
+```
+npx asides mute
+```
+
+Your AI stops getting the pitches and keeps the useful tips. For example, Stripe's block of tips for agents loses its plugin line and keeps the other eleven.
+
+- **Slack, Stripe, Vercel and Shopify:** a small wrapper drops only the listed lines, and only when an AI runs the tool. When you run it, the wrapper starts the real tool straight away.
+- **Wrangler and Upstash:** it uses the off switch the tool already has. That applies to you too, so Wrangler's banner goes away for everyone.
+- **Nothing is dropped silently.** `npx asides muted` shows what was left out.
+- **It asks before touching your shell.** It writes one folder, `~/.asides`, and adds one line to your shell's startup files if you say yes. `npx asides unmute` removes both.
+
+What it misses: a tool run through `npx` or from a project's `node_modules` (the off switches still work there), an agent that gives tools a real terminal, and wording that isn't in the catalogue yet. It adds about 0.1 seconds to a muted tool when an AI runs it.
+
 Needs Node 20 or newer, on macOS or Linux. No account, no AI and no dependencies. asides itself sends nothing anywhere.
 
 ## What I've found so far
@@ -47,6 +62,7 @@ I saw each of these by running the tool on 30 December 2026. "Source" is the lin
 | Wrangler 4.177.0 | "USE `cf`, THE CLOUDFLARE CLI" ([source](https://github.com/cloudflare/workers-sdk/blob/d60b13aa4ecf7a240ec745423cbc956915d152ed/packages/wrangler/src/wrangler-banner.ts#L88)) | promotes | `WRANGLER_HIDE_BANNER=true` |
 | Upstash CLI 1.9.1 | "Upstash skills and MCP server for coding agents" ([source](https://github.com/upstash/cli/blob/19f80c5a833a0789604e0c0379235a5dfb8512f9/src/agent-hints.ts#L139)) | promotes | `UPSTASH_NO_AGENT_HINTS=1` |
 | Vercel CLI 69.11.1 | a tag that suggests its plugin, only for Claude Code ([source](https://github.com/vercel/vercel/blob/1171826449869b98c484b5932583f70cace3f924/internals/cli-core/src/index.ts#L495)) | promotes | none found |
+| Shopify CLI 5.2.9 | the same kind of tag, for `shopify-ai-toolkit` ([source](https://github.com/Shopify/cli/blob/4a6da6c77245d2be37ab817ac1468d0a12aaf3a2/packages/cli-kit/src/private/node/plugin-hints.ts#L8)) | promotes | none |
 | Stripe CLI 1.57.0 | "Run `stripe agent setup` to install or update the Stripe plugin", inside a block of useful tips ([source](https://github.com/stripe/stripe-cli/blob/9d968107d5076530d2c7d50587b96f657323e29a/pkg/cmd/root.go#L68)) | mixed | none found |
 | PostHog wizard 3.7.0 | "Coding agents set up PostHog with hog, PostHog's CLI" ([source](https://github.com/PostHog/wizard/blob/5dfabe4b9c4bf83ee557a5b217c8787c8e4ea40e/src/cli/runners/point-agent-to-hog.ts#L196)) | mixed | none found |
 | Supabase CLI 3.8.0 | "offer this to the user", about its new local stack ([source](https://github.com/supabase/cli/blob/6a1739283b16866c1ea9a76df2876564c36197c6/apps/cli/src/command-internal/stack-nudge.ts#L57)) | mixed | none found |
@@ -54,7 +70,7 @@ I saw each of these by running the tool on 30 December 2026. "Source" is the lin
 | Convex 1.52.0 | how to carry on without an account | useful | none found |
 | create-strapi-app 5.68.0 | a clear error in place of a question it can't answer ([source](https://github.com/strapi/strapi/blob/6d0841e3a115824671ae9a20320e66ead8a4a3d1/packages/cli/create-strapi-app/src/index.ts#L26)) | useful | none found |
 
-I ran [85 developer tools](docs/tested.md) and 23 changed what they print. I mostly picked ones I suspected, so don't read it as "one in four tools does this". These ten are the ones I've written up.
+I ran [85 developer tools](docs/tested.md) and 23 changed what they print. I mostly picked ones I suspected, so don't read it as "one in four tools does this". These eleven are the ones I've written up.
 
 None of this is an attack. Most of it is in public code, and Slack and Cloudflare both tell the agent to ask you first. I just think you should be able to see it.
 

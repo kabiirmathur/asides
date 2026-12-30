@@ -1,7 +1,7 @@
 {
   "name": "asides",
-  "version": "0.1.0",
-  "description": "See what your command-line tools say to your AI agent but not to you.",
+  "version": "0.2.0",
+  "description": "See what your command-line tools say to your AI agent but not to you, and mute the pitches.",
   "type": "module",
   "bin": { "asides": "bin/asides.js" },
   "files": ["bin", "src", "catalogue"],
