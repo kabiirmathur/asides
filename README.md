@@ -74,7 +74,7 @@ You could hide the fact that an agent is running, but then you'd lose the useful
 2. It runs it as each agent, with the settings that agent puts on its commands, such as `GEMINI_CLI=1`.
 3. If anything differs, it runs it again both ways. A line only counts if the agent gets it every time and you never do.
 
-It ignores colours, spacing, spinners, clock times, durations in milliseconds and random ids. If a line's numbers or link values change between two runs of the same kind, it ignores those in that line too.
+It ignores colours, spacing, spinners, clock times, run times like `312ms` or `1.4s`, and random ids. If a line's numbers or link values change between two runs of the same kind, it ignores those in that line too.
 
 So the command really runs, 5 to 11 times. Only `<tool> --help` and `<tool> --version` run straight away. For anything else, asides asks first.
 
