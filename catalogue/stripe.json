@@ -19,5 +19,6 @@
   "mute": [
     "Run `stripe agent setup` to install or update the Stripe plugin",
     "<claude-code-hint v=\"1\" type=\"plugin\" "
-  ]
+  ],
+  "bareIsHelp": true
 }

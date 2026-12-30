@@ -41,14 +41,21 @@ $ npx asides slack --help
 npx asides mute
 ```
 
-Your AI stops getting the pitches and keeps the useful tips. For example, Stripe's block of tips for agents loses its plugin line and keeps the other eleven.
+This takes the known pitches out of what your AI gets and leaves the useful tips in. For example, Stripe's block of tips for agents loses its plugin line and keeps the other eleven.
 
-- **Slack, Stripe, Vercel and Shopify:** a small wrapper drops only the listed lines, and only when an AI runs the tool. When you run it, the wrapper starts the real tool straight away.
-- **Wrangler and Upstash:** it uses the off switch the tool already has. That applies to you too, so Wrangler's banner goes away for everyone.
-- **Nothing is dropped silently.** `npx asides muted` shows what was left out.
-- **It asks before touching your shell.** It writes one folder, `~/.asides`, and adds one line to your shell's startup files if you say yes. `npx asides unmute` removes both.
+- **Slack, Stripe, Vercel and Shopify:** a small wrapper drops only the listed lines. It steps in only when an AI asks for a help, version or `whoami` screen. Every other command goes straight to the real tool, and so does everything you run yourself.
+- **Wrangler and Upstash:** it uses the off switch the tool already has, on every command. That applies to you too, so you won't see Wrangler's banner either.
+- **You can see what was dropped:** `npx asides muted`.
+- **It asks before touching your shell.** It writes one folder, `~/.asides`, and adds one line to two of your shell's startup files if you say yes. `npx asides unmute` undoes both.
 
-What it misses: a tool run through `npx` or from a project's `node_modules` (the off switches still work there), an agent that gives tools a real terminal, and wording that isn't in the catalogue yet. It adds about 0.1 seconds to a muted tool when an AI runs it.
+What it misses:
+
+- The Vercel and Shopify tags on other commands, such as `vercel deploy`.
+- Those four tools when they're run through `npx` or from a project's `node_modules`.
+- An agent that gives tools a real terminal, or one asides doesn't know.
+- Wording that isn't in the catalogue yet.
+
+I tested it with the settings agents use, not inside a live agent. It adds about 0.1 seconds to the screens it steps in on.
 
 Needs Node 20 or newer, on macOS or Linux. No account, no AI and no dependencies. asides itself sends nothing anywhere.
 

@@ -19,5 +19,6 @@
   "mute": [
     "Coding agents: If the Slack plugin isn't installed",
     "<claude-code-hint v=\"1\" type=\"plugin\" "
-  ]
+  ],
+  "bareIsHelp": true
 }

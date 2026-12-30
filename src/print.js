@@ -56,6 +56,7 @@ export function comparison(r, known, opts = {}) {
     if (known.off) out.push(`  ${dim("Turn it off:")} ${known.off}`);
     out.push("");
   }
+  if (opts.muted) out.push(dim("  You've muted this tool, so your AI may not get this. Checks always look at the real one."), "");
   return out.join("\n");
 }
 

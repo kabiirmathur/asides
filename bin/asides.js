@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline/promises";
-import { basename } from "node:path";
-import { readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { AGENTS, DEFAULT_AGENTS } from "../src/agents.js";
 import { compare, killAll, maxRuns, strip } from "../src/compare.js";
 import { scan } from "../src/scan.js";
 import { catalogue } from "../src/catalogue.js";
 import { comparison, scanned, bold } from "../src/print.js";
-import { mute, unmute, muted, startupFiles, addLine, hasLine, LINE } from "../src/mute.js";
+import { mute, unmute, muted, startupFiles, addLine, hasLine, cleanPath, LINE } from "../src/mute.js";
 
 const HELP = `
   asides: see what your command-line tools say to your AI agent but not to you.
@@ -55,6 +55,11 @@ const bare = c => { const x = c[0] === "npx" ? c.slice(1).filter((w, i) => !(i =
 // "<tool> --help" and "<tool> --version" just run. Anything else gets a question first, because it runs several times.
 const readOnly = c => c.length === 2 && (c[1] === "--help" || c[1] === "--version");
 
+// Look at the real tools, not at our own wrappers and switches.
+const home = homedir(), isMuted = existsSync(join(home, ".asides", "env"));
+process.env.PATH = cleanPath(process.env.PATH ?? "", home);
+if (isMuted) for (const c of catalogue) if (c.off) { const [k, v] = c.off.split("="); if (process.env[k] === v) delete process.env[k]; }
+
 if (!argv.length) {
   const s = scan({ catalogue });
   console.log(opts.json ? JSON.stringify(s, null, 2) : scanned(s));
@@ -62,20 +67,21 @@ if (!argv.length) {
   const has = catalogue.filter(c => c.off), not = catalogue.filter(c => !c.off && c.kind !== "useful");
   console.log(["# Off switches the tools themselves offer. Add these to your shell profile.", ...has.map(c => `export ${c.off}  # ${c.tool}`), "", "# No off switch found for:", ...not.map(c => `#   ${c.tool}`)].join("\n"));
 } else if (argv[0] === "mute" && argv.length === 1) {
-  const home = homedir(), files = startupFiles(home, process.env.SHELL), missing = files.filter(f => !hasLine(f)), short = f => f.replace(home, "~");
+  const files = startupFiles(home), missing = files.filter(f => !hasLine(f)), short = f => f.replace(home, "~");
   if (process.platform === "win32") fail("mute doesn't work on Windows yet");
   const { lines, switches } = mute({ home, catalogue, path: process.env.PATH ?? "" });
-  console.log(["", ...(lines.length ? [`  ${bold("Muted when an AI runs them.")} Only the pitch goes. Nothing changes when you run them yourself.`, ...lines.map(c => `    ${c.tool}`), ""] : ["  None of the tools whose pitch I can take out are installed here.", ""]),
+  console.log(["", ...(lines.length ? [`  ${bold("Muted when an AI runs them.")} Only the pitch goes, and only from help, version and whoami screens.`, ...lines.map(c => `    ${c.tool}`), ""] : ["  None of the tools whose pitch I can take out are installed here.", ""]),
     `  ${bold("Turned off with the tool's own setting.")} That's for you too.`, ...switches.map(c => `    ${c.tool}  ${c.off}`), ""].join("\n"));
-  let done = !missing.length;
-  if (missing.length && (opts.yes || (process.stdin.isTTY && await yes(`  This needs one line in ${missing.map(short).join(" and ")}. Add it?`)))) { missing.forEach(addLine); done = true; }
-  console.log(done && files.length ? "\n  Done. Open a new terminal and start your agent from there." : `\n  Not on yet. Put this line at the end of your shell's startup files (sh, bash or zsh):\n\n    ${LINE}`);
+  let done = !missing.length, stuck = "";
+  if (missing.length && (opts.yes || (process.stdin.isTTY && await yes(`  This needs one line in ${missing.map(short).join(" and ")}. Add it?`)))) try { missing.forEach(f => addLine(home, f)); done = true; } catch (e) { stuck = `\n  I couldn't change ${short(e.path ?? "that file")} (${e.code ?? e.message}).`; }
+  console.log(done && files.length ? "\n  Done. Open a new terminal and start your agent from there." : `${stuck}\n  Not on yet. Put this line at the end of your shell's startup files (sh, bash or zsh):\n\n    ${LINE}`);
   console.log("  See what was left out: npx asides muted\n  Undo it: npx asides unmute\n  New tool installed? Run npx asides mute again.\n");
 } else if (argv[0] === "unmute" && argv.length === 1) {
-  const { had, changed } = unmute({ home: homedir() });
-  console.log(had || changed.length ? `\n  Undone.${changed.length ? ` Took the line out of ${changed.join(" and ")}.` : ""} Terminals that are already open keep the old settings until you close them.\n` : "\n  Nothing to undo.\n");
+  const { had, changed, failed } = unmute({ home });
+  if (failed.length) console.error(`asides: I couldn't change ${failed.join(" and ")}. Take out the line that ends in "# asides" yourself.`);
+  console.log(had || changed.length ? `\n  Undone.${changed.length ? ` Took the line out of ${changed.join(" and ")}.` : ""} Close the terminals and agents that are open now, because they still have the old settings.\n` : "\n  Nothing to undo.\n");
 } else if (argv[0] === "muted" && argv.length === 1) {
-  const all = muted({ home: homedir() });
+  const all = muted({ home });
   console.log(opts.json ? JSON.stringify(all, null, 2) : all.length ? ["", ...all.flatMap(m => [`  ${bold(strip(m.tool))}  ${m.times === 1 ? "once" : `${m.times} times`}, last on ${strip(m.last).slice(0, 10)}`, `    ${strip(m.text)}`, ""])].join("\n") : "\n  Nothing has been left out yet. Some agents don't let tools write this list, so it can miss some.\n");
 } else {
   const asked = bare(argv), max = maxRuns(opts.agents);
@@ -91,7 +97,7 @@ if (!argv.length) {
     const r = await compare(argv[0], argv.slice(1), { agents: opts.agents, timeout: opts.timeout * 1000, onRun: a => live && process.stderr.write(`\r\x1b[K  running it as ${a ? AGENTS[a].name : "you"} …`) });
     if (live) process.stderr.write("\r\x1b[K");
     const known = catalogue.find(c => same(c.command, asked) && r.results.some(x => x.added.some(l => l.includes(c.find))));
-    console.log(opts.json ? JSON.stringify(r, null, 2) : comparison(r, known, opts));
+    console.log(opts.json ? JSON.stringify(r, null, 2) : comparison(r, known, { ...opts, muted: isMuted && catalogue.some(c => (c.mute || c.off) && c.command[0] === asked[0]) }));
   } catch (e) {
     if (live) process.stderr.write("\r\x1b[K");
     fail(e.code === "ENOENT" ? strip(`there is no command called "${argv[0]}" here. If it comes from npm, use the package's full name: npx asides npx <package> ${argv.slice(1).join(" ")}`) : e.message);

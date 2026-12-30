@@ -1,7 +1,7 @@
-// Runs a tool for an AI agent and leaves out the pitches listed in rules.json. Everything else goes through byte for byte.
+// Runs a tool's help screen for an AI agent and leaves out the pitches listed in rules.json. Everything else goes through byte for byte.
 // "asides mute" copies this file to ~/.asides, so it can't import anything from asides itself.
 import { spawn } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, fstatSync, readFileSync } from "node:fs";
 import { Transform } from "node:stream";
 import { constants } from "node:os";
 
@@ -39,20 +39,29 @@ export function dropLines(starts, onDrop = () => {}) {
   });
 }
 
+const sameFile = (a, b) => { try { const x = fstatSync(a), y = fstatSync(b); return x.dev === y.dev && x.ino === y.ino; } catch { return false; } };
+
 export function run(tool, real, args, dir) {
-  const starts = JSON.parse(readFileSync(new URL("rules.json", dir), "utf8"))[tool] ?? [];
+  let starts = []; try { starts = JSON.parse(readFileSync(new URL("rules.json", dir), "utf8"))[tool] ?? []; } catch {}
   const log = text => { try { appendFileSync(new URL("log", dir), JSON.stringify({ at: new Date().toISOString(), tool, text: text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "").trim().slice(0, 2000) }) + "\n"); } catch {} }; // some agents can't write here
-  const p = spawn(real, args, { stdio: ["inherit", "pipe", "pipe"], argv0: tool });
-  for (const [from, to] of [[p.stdout, process.stdout], [p.stderr, process.stderr]]) {
+  // With "2>&1" both kinds of output share one pipe, so their order is kept.
+  const p = sameFile(1, 2) ? spawn("/bin/sh", ["-c", 'exec "$0" "$@" 2>&1', real, ...args], { stdio: ["inherit", "pipe", "ignore"] }) : spawn(real, args, { stdio: ["inherit", "pipe", "pipe"] });
+  const pairs = [[p.stdout, process.stdout], [p.stderr, process.stderr]].filter(([from]) => from).map(([from, to]) => {
+    const drop = dropLines(starts, log);
     to.on("error", () => from.destroy()); // the reader went away, as in "tool | head"
-    from.pipe(dropLines(starts, log)).pipe(to, { end: false });
-  }
-  for (const s of ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"]) process.on(s, () => p.kill(s));
+    from.on("data", () => { last = Date.now(); }).pipe(drop).pipe(to, { end: false });
+    return { from, drop, to };
+  });
+  let last = Date.now();
+  process.on("SIGINT", () => {}).on("SIGQUIT", () => {}); // Ctrl-C reaches the tool by itself. Wait for it to finish.
+  for (const s of ["SIGTERM", "SIGHUP"]) process.on(s, () => p.kill(s));
   p.on("error", e => { console.error(`asides: can't start ${real}: ${e.message}`); process.exitCode = 126; });
-  let left = false;
-  const leave = (code, signal) => { if (left) return; left = true; process.exitCode = signal ? 128 + (constants.signals[signal] ?? 0) : code; setTimeout(() => process.exit(), 1500).unref(); };
-  p.on("close", leave);
-  p.on("exit", (c, s) => setTimeout(leave, 1500, c, s).unref()); // something it started may keep the output open
+  p.on("exit", (code, signal) => {
+    process.exitCode = signal ? 128 + (constants.signals[signal] ?? 0) : code;
+    // Node ends by itself once everything is written. This is only for helpers that keep the output open after the tool has ended.
+    const t = setInterval(() => { if (Date.now() - last > 1500 && pairs.every(x => !x.from.readableLength && !x.drop.readableLength && !x.drop.writableLength && !x.to.writableLength)) { clearInterval(t); for (const x of pairs) x.from.destroy(); } }, 200);
+    t.unref();
+  });
 }
 
 if (process.argv[2] === "--run") run(process.argv[3], process.argv[4], process.argv.slice(5), new URL(".", import.meta.url));
